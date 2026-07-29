@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Build artifacts (los genera Terraform con archive_file)
+*.zip
+.build/
+
+# Local
+.env
+.DS_Store
