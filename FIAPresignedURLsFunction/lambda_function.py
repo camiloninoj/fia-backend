@@ -3,8 +3,18 @@ from botocore.exceptions import ClientError
 import urllib.parse
 import uuid
 import json
+import os
 
-s3_client = boto3.client('s3')
+# Region y nombres de bucket desde el entorno (no fijados en el codigo).
+# os.environ[...] y no .get(...) para que falle explicito si falta la variable,
+# igual que en FIADocuments y el orquestador.
+REGION = os.environ["REGION"]
+BUCKET_DOCUMENTS = os.environ["BUCKET_DOCUMENTS"]
+BUCKET_CONTEXT_DOCUMENTS = os.environ["BUCKET_CONTEXT_DOCUMENTS"]
+
+# El cliente debe fijar la region: un presigned POST/URL firmado por un cliente
+# que resuelve a otra region produce firmas invalidas contra el bucket regional.
+s3_client = boto3.client('s3', region_name=REGION)
 
 def lambda_handler(event, context):
     try:
@@ -27,7 +37,7 @@ def lambda_handler(event, context):
             }
 
             # Subir el archivo de metadatos a S3
-            upload_metadata_to_s3('fiscalia-documents', metadata_key, metadata_content)
+            upload_metadata_to_s3(BUCKET_DOCUMENTS, metadata_key, metadata_content)
 
             # Definir condiciones que permitan los metadatos personalizados
             conditions = [
@@ -36,7 +46,7 @@ def lambda_handler(event, context):
             ]
 
             presigned_post = create_presigned_post(
-                bucket_name='fiscalia-documents',
+                bucket_name=BUCKET_DOCUMENTS,
                 object_key=object_key, 
                 fields={
                     "x-amz-meta-username": user_name,
@@ -63,7 +73,7 @@ def lambda_handler(event, context):
 
             object_key = f'input/{company}/{document_name}'
 
-            presigned_post = create_presigned_post(bucket_name='fiscalia-context-documents', object_key=object_key)
+            presigned_post = create_presigned_post(bucket_name=BUCKET_CONTEXT_DOCUMENTS, object_key=object_key)
             
             if presigned_post is None:
                 return {'statusCode': 500, 'body': "Error generating presigned URL for upload"}
@@ -82,7 +92,7 @@ def lambda_handler(event, context):
 
             object_key = f'input/{s3_key}'
 
-            download_url = create_presigned_url(bucket_name='fiscalia-documents', object_key=object_key)
+            download_url = create_presigned_url(bucket_name=BUCKET_DOCUMENTS, object_key=object_key)
             if download_url is None:
                 return {'statusCode': 500, 'body': "Error generating presigned URL for download"}
             
@@ -93,7 +103,7 @@ def lambda_handler(event, context):
         elif action == "DownloadContextDocuments":
             s3_key = event.get('s3_key')
 
-            download_url = create_presigned_url(bucket_name='fiscalia-context-documents', object_key=s3_key)
+            download_url = create_presigned_url(bucket_name=BUCKET_CONTEXT_DOCUMENTS, object_key=s3_key)
             if download_url is None:
                 return {'statusCode': 500, 'body': "Error generating presigned URL for download"}
             

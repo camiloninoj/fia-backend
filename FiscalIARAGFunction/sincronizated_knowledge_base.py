@@ -1,15 +1,22 @@
 import json
 import boto3
 import time
+import os
 
 
-# Inicializa el cliente de Bedrock
-bedrock = boto3.client('bedrock-agent', region_name='us-east-1')
-
-# Parámetros para StartIngestionJob
-data_source_id = "QTNCSLV1R6"  
-knowledge_base_id = "H19O41WB2O"  # ID de la base de conocimientos
+# Region y recursos desde el entorno (no fijados en el codigo).
+# os.environ[...] y no .get(...) para que falle explicito si falta la variable,
+# igual que en el orquestador y FIADocuments. El codigo heredado apuntaba a
+# us-east-1 con la KB y el data source de Virginia: al pulsar "Actualizar" en
+# Frankfurt lanzaba la ingesta en la region equivocada y el documento nunca se
+# indexaba en la KB real.
+REGION = os.environ["REGION"]
+data_source_id = os.environ["KNOWLEDGE_BASE_DATA_SOURCE_ID"]
+knowledge_base_id = os.environ["KNOWLEDGE_BASE_ID"]
 description = "Sincronización de base de conocimientos"
+
+# Inicializa el cliente de Bedrock en la region correcta.
+bedrock = boto3.client('bedrock-agent', region_name=REGION)
 
 def sincronizated_knowledge_base():
     try:

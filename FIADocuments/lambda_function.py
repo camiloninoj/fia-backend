@@ -2,7 +2,11 @@ import json
 import os
 import boto3
 
-s3 = boto3.client('s3')
+s3 = boto3.client('s3', region_name=os.environ["REGION"])
+
+# Nombres de recurso desde el entorno (no fijados en el código).
+DOCUMENTS_TABLE = os.environ["TABLE_FIA_DOCUMENTS"]
+DOCUMENTS_BUCKET = os.environ["BUCKET_DOCUMENTS"]
 
 #utils lambda
 from deleted_documents import delete_documents_from_dynamo_and_s3
@@ -72,8 +76,8 @@ def lambda_handler(event, context):
         try:
             print(f"Deleting document from DynamoDB and S3: Key={key_value}")
             result = delete_documents_from_dynamo_and_s3(
-                    table_name = "fia-documents",  
-                    bucket_name = "fiscalia-documents",
+                    table_name = DOCUMENTS_TABLE,
+                    bucket_name = DOCUMENTS_BUCKET,
                     key_value = key_value,
                     company_value = company_value
                     )
@@ -93,7 +97,7 @@ def lambda_handler(event, context):
             print(f"Unhandled error: {e}")
             return {
                 "status": 500,  
-                "message": error 
+                "message": str(e)
             }
 
     elif action == 'ProcessZipFile':
@@ -127,7 +131,7 @@ def lambda_handler(event, context):
                 }
 
             # Eliminar el ZIP original después de procesarlo
-            s3.delete_object(Bucket="fiscalia-documents", Key=s3_key)
+            s3.delete_object(Bucket=DOCUMENTS_BUCKET, Key=s3_key)
 
             total_files = len(result["extracted_files"])
             folder_structure = result["folder_structure"]
